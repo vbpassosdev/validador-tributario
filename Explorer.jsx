@@ -28,7 +28,7 @@ export default function Explorer({ simple, spec }) {
       <p>
         {simple
           ? "Consulte CST, cClassTrib e a compatibilidade com NCM e NBS."
-          : ops.length + " operações disponíveis na calculadora local."}
+          : ops.length + " operações disponíveis na calculadora."}
       </p>
       <section>
         <label>
@@ -45,10 +45,13 @@ export default function Explorer({ simple, spec }) {
               Operação
               <select value={op.key} onChange={(e) => pick(e.target.value)}>
                 {list.map((x) => (
-                  <option key={x.key}>{x.key}</option>
+                  <option value={x.key} key={x.key}>
+                    {x.m.toUpperCase()} · {x.d.summary || x.path}
+                  </option>
                 ))}
               </select>
             </label>
+            <code className="endpoint">{op.key}</code>
             <Operation key={op.key} op={op} />
           </>
         ) : spec === false ? (

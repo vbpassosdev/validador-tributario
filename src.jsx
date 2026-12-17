@@ -117,11 +117,19 @@ function App() {
           {pages.map(([name, Icon], i) => (
             <button
               key={i}
+              aria-current={page === i ? "page" : undefined}
+              aria-label={name}
               className={page === i ? "on" : ""}
-              onClick={() => nav(i)}
+              onClick={() => {
+                nav(i);
+                window.scrollTo(0, 0);
+              }}
             >
               <Icon />
-              {name}
+              <span className="wide">{name}</span>
+              <span className="compact">
+                {["Simulação", "Classificação", "API"][i]}
+              </span>
             </button>
           ))}
         </nav>
@@ -162,6 +170,19 @@ function App() {
   );
 }
 function Simulation() {
+  const jump = React.useRef(null);
+  const results = React.useRef(null);
+  effect(() => {
+    if (!jump.current) return;
+    const target =
+      jump.current === "results"
+        ? results.current
+        : document.querySelector(".scroll tbody tr:last-child");
+    if (target && window.matchMedia("(max-width: 800px)").matches) {
+      target.scrollIntoView({ block: "start" });
+    }
+    if (target) jump.current = null;
+  });
   const [form, set] = state(initial),
     [result, save] = state(null),
     [busy, wait] = state(false),
@@ -178,6 +199,7 @@ function Simulation() {
   }
   async function calculate(e, f = form) {
     e?.preventDefault();
+    jump.current = e ? "results" : null;
     wait(true);
     fail("");
     save(null);
@@ -256,6 +278,8 @@ function Simulation() {
                 <input
                   required
                   type={t || "text"}
+                  inputMode={k === "city" ? "numeric" : undefined}
+                  maxLength={k === "uf" ? 2 : k === "city" ? 7 : undefined}
                   pattern={
                     k === "uf"
                       ? "[A-Z]{2}"
@@ -281,14 +305,15 @@ function Simulation() {
             <button
               type="button"
               className="link"
-              onClick={() =>
+              onClick={() => {
+                jump.current = "item";
                 change({
                   items: [
                     ...form.items,
                     { ...product, ncm: "", baseCalculo: "" },
                   ],
-                })
-              }
+                });
+              }}
             >
               <Plus />
               Adicionar item
@@ -315,10 +340,30 @@ function Simulation() {
               <tbody>
                 {form.items.map((x, i) => (
                   <tr key={i}>
-                    <td>{i + 1}</td>
+                    <td>
+                      <span className="compact">Item </span>
+                      {i + 1}
+                    </td>
                     {Object.keys(product).map((k, j) => (
                       <td key={k}>
+                        <label className="compact" htmlFor={k + i}>
+                          {
+                            [
+                              "NCM",
+                              "CST",
+                              "cClassTrib",
+                              "Quantidade",
+                              "Unidade",
+                              "Base (R$)",
+                            ][j]
+                          }
+                        </label>
                         <input
+                          id={k + i}
+                          inputMode={
+                            j < 3 ? "numeric" : j === 4 ? "text" : "decimal"
+                          }
+                          maxLength={[8, 3, 6][j]}
                           aria-label={k + " " + (i + 1)}
                           required
                           value={x[k]}
@@ -334,6 +379,7 @@ function Simulation() {
                       <button
                         type="button"
                         title="Excluir item"
+                        aria-label={"Excluir item " + (i + 1)}
                         disabled={form.items.length === 1}
                         onClick={() =>
                           change({
@@ -365,10 +411,14 @@ function Simulation() {
           </div>
         </section>
       </fieldset>
-      {err && <pre className="error">{err}</pre>}
+      {err && (
+        <pre ref={results} role="alert" className="error">
+          {err}
+        </pre>
+      )}
       {result && (
         <>
-          <div className="row heading">
+          <div className="row heading" ref={results} role="status">
             <h2>Resultado da validação</h2>
             <span className={"pill " + (bad ? "warn" : "")}>
               {bad ? <AlertCircle /> : <CheckCircle2 />}
