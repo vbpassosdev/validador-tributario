@@ -38,6 +38,14 @@ const product = {
   unidade: "VN",
   baseCalculo: "200.00",
 };
+const nominalFields = [
+  ["cbs", "CBS nominal (%)"],
+  ["ibsEstadual", "IBS estadual nominal (%)"],
+  ["ibsMunicipal", "IBS municipal nominal (%)"],
+];
+const needsNominalRates = (date) => Number(date.slice(0, 4)) >= 2027;
+const isCalculated = (row) =>
+  row?.estadoItem === "CALCULADO" || row?.estadoItem === "CALCULO_SIMULADO";
 const initial = {
   date: "2026-01-01",
   uf: "RS",
@@ -197,26 +205,44 @@ function Simulation() {
       items: form.items.map((x, j) => (j === i ? { ...x, [k]: v } : x)),
     });
   }
+  const nominalRequired = needsNominalRates(form.date);
   async function calculate(e, f = form) {
     e?.preventDefault();
     jump.current = e ? "results" : null;
     wait(true);
     fail("");
     save(null);
-    const input = {
-      id: crypto.randomUUID().replaceAll("-", ""),
-      versao: "0.0.1",
-      dataHoraEmissao: f.date + "T12:00:00-03:00",
-      uf: f.uf,
-      municipio: +f.city,
-      itens: f.items.map((x, i) => ({
-        ...x,
-        numero: i + 1,
-        quantidade: +x.quantidade,
-        baseCalculo: +x.baseCalculo,
-      })),
-    };
     try {
+      const sendRates = needsNominalRates(f.date);
+      const input = {
+        id: crypto.randomUUID().replaceAll("-", ""),
+        versao: "0.0.1",
+        dhFatoGerador: f.date + "T12:00:00-03:00",
+        uf: f.uf,
+        municipio: +f.city,
+        itens: f.items.map(({ aliquotasNominais, ...x }, i) => {
+          const item = {
+            ...x,
+            numero: i + 1,
+            quantidade: +x.quantidade,
+            baseCalculo: +x.baseCalculo,
+          };
+          if (sendRates) {
+            item.aliquotasNominais = Object.fromEntries(
+              nominalFields.map(([key, label]) => {
+                const value = aliquotasNominais?.[key];
+                const rate = Number(value);
+                if (value == null || String(value).trim() === "" ||
+                    !Number.isFinite(rate) || rate < 0 || rate > 100) {
+                  throw Error(`Item ${i + 1}: informe ${label} entre 0 e 100.`);
+                }
+                return [key, rate];
+              }),
+            );
+          }
+          return item;
+        }),
+      };
       const output = await request(
         "/calculadora/observabilidade/regime-geral",
         {
@@ -236,9 +262,15 @@ function Simulation() {
   effect(() => {
     calculate(null, initial);
   }, []);
-  const rows = result?.output.objetos || [],
-    valid = rows.filter((x) => x.estadoItem === "CALCULADO"),
-    bad = form.items.length - valid.length;
+  const rows = result?.output.objetos || [];
+  const rowsByItem = new Map(rows.map((row) => [Number(row.nObj), row]));
+  const itemResults = form.items.map((_, i) => rowsByItem.get(i + 1));
+  const good = itemResults.filter(isCalculated).length;
+  const bad = itemResults.length - good;
+  const simulated = itemResults.some((row) => row?.estadoItem === "CALCULO_SIMULADO");
+  const summary = bad
+    ? `${bad} pendência(s) • ${good === 0 ? "Nenhum item calculado" : "Total parcial"}`
+    : simulated ? "Simulação completa" : "Todos os itens calculados";
   const total = result?.output.total?.tribCalc?.IBSCBSTot;
   const cbs = Number(total?.gCBS?.vCBS || 0),
     ibs = Number(total?.gIBS?.vIBS || 0);
@@ -269,7 +301,7 @@ function Simulation() {
           </h2>
           <div className="fields">
             {[
-              ["date", "Data de emissão", "date"],
+              ["date", "Data do fato gerador", "date"],
               ["uf", "UF"],
               ["city", "Município (IBGE)"],
             ].map(([k, n, t]) => (
@@ -319,6 +351,12 @@ function Simulation() {
               Adicionar item
             </button>
           </div>
+          {nominalRequired && (
+            <p>
+              A partir de 2027, informe as alíquotas nominais de cada item em
+              percentual (ex.: 0,05 para 0,05%). O resultado é uma simulação.
+            </p>
+          )}
           <div className="scroll">
             <table>
               <thead>
@@ -331,6 +369,7 @@ function Simulation() {
                     "Qtd.",
                     "Un.",
                     "Base (R$)",
+                    ...(nominalRequired ? nominalFields.map(([, label]) => label) : []),
                     "",
                   ].map((x) => (
                     <th key={x}>{x}</th>
@@ -372,6 +411,26 @@ function Simulation() {
                           min={j === 3 ? "0.0001" : "0"}
                           step={j === 5 ? "0.01" : "any"}
                           onChange={(e) => update(i, k, e.target.value)}
+                        />
+                      </td>
+                    ))}
+                    {nominalRequired && nominalFields.map(([key, label]) => (
+                      <td key={key}>
+                        <label className="compact" htmlFor={key + i}>{label}</label>
+                        <input
+                          id={key + i}
+                          aria-label={label + " — item " + (i + 1)}
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          max="100"
+                          step="any"
+                          required
+                          value={x.aliquotasNominais?.[key] ?? ""}
+                          onChange={(e) => update(i, "aliquotasNominais", {
+                            ...x.aliquotasNominais,
+                            [key]: e.target.value,
+                          })}
                         />
                       </td>
                     ))}
@@ -419,12 +478,10 @@ function Simulation() {
       {result && (
         <>
           <div className="row heading" ref={results} role="status">
-            <h2>Resultado da validação</h2>
+            <h2>{nominalRequired || simulated ? "Resultado da simulação" : "Resultado da validação"}</h2>
             <span className={"pill " + (bad ? "warn" : "")}>
               {bad ? <AlertCircle /> : <CheckCircle2 />}
-              {bad
-                ? bad + " pendência(s) • Total parcial"
-                : "Todos os itens calculados"}
+              {summary}
             </span>
           </div>
           <div className="cards">
@@ -442,9 +499,9 @@ function Simulation() {
           </div>
           <section>
             {form.items.map((x, i) => {
-              const r = rows.find((r) => +r.nObj === i + 1),
+              const r = itemResults[i],
                 g = r?.tribCalc?.IBSCBS?.gIBSCBS,
-                ok = r?.estadoItem === "CALCULADO";
+                ok = isCalculated(r);
               return (
                 <details key={i} open={!ok}>
                   <summary>
@@ -453,6 +510,7 @@ function Simulation() {
                     </b>
                     {ok ? (
                       <span>
+                        {r.estadoItem === "CALCULO_SIMULADO" && "Simulado · "}
                         CBS {money(g?.gCBS?.vCBS || 0)}　 IBS{" "}
                         {money(g?.vIBS || 0)}
                       </span>
@@ -462,7 +520,7 @@ function Simulation() {
                   </summary>
                   <pre>
                     {pretty(
-                      ok ? r.tribCalc.IBSCBS?.memoriaCalculo || r : r || x,
+                      ok ? r.tribCalc?.IBSCBS?.memoriaCalculo || r : r || x,
                     )}
                   </pre>
                 </details>
