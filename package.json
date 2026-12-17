@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node --test simulation.test.js",
+    "prebuild": "npm test",
     "build": "vite build",
     "preview": "vite preview"
   },

@@ -29,6 +29,13 @@ npm run dev
 
 Abra http://127.0.0.1:5178 após a inicialização do Java. Para usar outra API, defina RTC_URL antes de iniciar o Vite, sem o sufixo /api. O build do frontend usa `npm run build`.
 
+## Testes de regressão
+
+`npm test` executa testes locais com respostas fictícias, sem chamar a API.
+Eles cobrem a mudança de 31/12/2026 para 01/01/2027, incluindo as alíquotas
+no envio e os resultados completos, parciais e sem itens calculados.
+`npm run build` roda esses testes antes de compilar o frontend.
+
 ## Arquitetura
 
 O arquivo vercel.json encaminha /api para um serviço de contêiner e as demais rotas para o Vite. O Dockerfile fixa a revisão do código oficial e gera o SQLite com Flyway. Para atualizar as regras, revise a versão da calculadora e reconstrua a imagem.
