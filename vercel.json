@@ -1,0 +1,10 @@
+{
+  "services": {
+    "web": { "root": ".", "framework": "vite" },
+    "calculadora": { "root": "backend", "runtime": "container", "entrypoint": "Dockerfile" }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "calculadora" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}

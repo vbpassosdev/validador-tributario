@@ -1,0 +1,434 @@
+import React, { useState as state, useEffect as effect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Layers3,
+  Calculator,
+  BookOpen,
+  Braces,
+  ArrowUpRight,
+  Plus,
+  Trash2,
+  Play,
+  RotateCcw,
+  CheckCircle2,
+  AlertCircle,
+  ChevronRight,
+  ClipboardList,
+  Boxes,
+  Download,
+  FileCode2,
+  Database,
+  Search,
+} from "lucide-react";
+import Explorer from "./Explorer";
+import "./style.css";
+
+const pages = [
+  ["Simulação", Calculator],
+  ["Classificação fiscal", BookOpen],
+  ["Explorador da API", Braces],
+];
+const money = (n) =>
+  Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const product = {
+  ncm: "24021000",
+  cst: "000",
+  cClassTrib: "000001",
+  quantidade: "1",
+  unidade: "VN",
+  baseCalculo: "200.00",
+};
+const initial = {
+  date: "2026-01-01",
+  uf: "RS",
+  city: "4314902",
+  items: [product, { ...product, baseCalculo: "100.00" }],
+};
+export const pretty = (x) => JSON.stringify(x, null, 2);
+export async function request(path, opts = {}) {
+  const res = await fetch("/api" + path, {
+    ...opts,
+    signal: AbortSignal.timeout(60000),
+  });
+  const text = await res.text();
+  let data = text;
+  try {
+    data = JSON.parse(text);
+  } catch {}
+  if (!res.ok)
+    throw Error(
+      "HTTP " +
+        res.status +
+        " " +
+        (pretty(data) || "Verifique o Docker na porta 18080"),
+    );
+  return data;
+}
+export function Json({ value }) {
+  return (
+    <div>
+      <a
+        className="link"
+        download="teste-rtc.json"
+        href={
+          "data:application/json;charset=utf-8," +
+          encodeURIComponent(pretty(value))
+        }
+      >
+        <Download />
+        Salvar JSON
+      </a>
+      <pre>{pretty(value)}</pre>
+    </div>
+  );
+}
+function App() {
+  const [page, nav] = state(0),
+    [version, setV] = state(null),
+    [spec, setSpec] = state(null);
+  effect(() => {
+    function load() {
+      request("/calculadora/dados-abertos/versao")
+        .then(setV)
+        .catch(() => setV(false));
+      request("/api-docs")
+        .then(setSpec)
+        .catch(() => setSpec(false));
+    }
+    load();
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
+  }, []);
+  return (
+    <>
+      <aside>
+        <div className="brand">
+          <i>
+            <Layers3 />
+          </i>
+          <b>
+            Validador
+            <br />
+            Tributário
+          </b>
+        </div>
+        <small>FERRAMENTAS</small>
+        <nav>
+          {pages.map(([name, Icon], i) => (
+            <button
+              key={i}
+              className={page === i ? "on" : ""}
+              onClick={() => nav(i)}
+            >
+              <Icon />
+              {name}
+            </button>
+          ))}
+        </nav>
+        <footer>
+          <Database /> Regime regular
+          <br />
+          {version && "Base " + version.versaoDb}
+        </footer>
+      </aside>
+      <main>
+        <header>
+          <span>
+            Validador Tributário <ChevronRight /> <b>{pages[page][0]}</b>
+          </span>
+          <div className="row">
+            <span className={"pill " + (version ? "" : "warn")}>
+              {version
+                ? "●  API conectada"
+                : version === false
+                  ? "API indisponível"
+                  : "Conectando…"}
+            </span>
+            <a href="/api/swagger-ui.html" target="_blank">
+              Swagger <ArrowUpRight />
+            </a>
+          </div>
+        </header>
+        <article>
+          <div hidden={page !== 0}>
+            <Simulation />
+          </div>
+          {page !== 0 && (
+            <Explorer key={page} simple={page === 1} spec={spec} />
+          )}
+        </article>
+      </main>
+    </>
+  );
+}
+function Simulation() {
+  const [form, set] = state(initial),
+    [result, save] = state(null),
+    [busy, wait] = state(false),
+    [err, fail] = state("");
+  function change(p) {
+    set((f) => ({ ...f, ...p }));
+    save(null);
+    fail("");
+  }
+  function update(i, k, v) {
+    change({
+      items: form.items.map((x, j) => (j === i ? { ...x, [k]: v } : x)),
+    });
+  }
+  async function calculate(e, f = form) {
+    e?.preventDefault();
+    wait(true);
+    fail("");
+    save(null);
+    const input = {
+      id: crypto.randomUUID().replaceAll("-", ""),
+      versao: "0.0.1",
+      dataHoraEmissao: f.date + "T12:00:00-03:00",
+      uf: f.uf,
+      municipio: +f.city,
+      itens: f.items.map((x, i) => ({
+        ...x,
+        numero: i + 1,
+        quantidade: +x.quantidade,
+        baseCalculo: +x.baseCalculo,
+      })),
+    };
+    try {
+      const output = await request(
+        "/calculadora/observabilidade/regime-geral",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        },
+      );
+      if (!Array.isArray(output.objetos)) throw Error(pretty(output));
+      save({ input, output });
+    } catch (e) {
+      fail(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  effect(() => {
+    calculate(null, initial);
+  }, []);
+  const rows = result?.output.objetos || [],
+    valid = rows.filter((x) => x.estadoItem === "CALCULADO"),
+    bad = form.items.length - valid.length;
+  const total = result?.output.total?.tribCalc?.IBSCBSTot;
+  const cbs = Number(total?.gCBS?.vCBS || 0),
+    ibs = Number(total?.gIBS?.vIBS || 0);
+  return (
+    <form onSubmit={calculate}>
+      <div className="title">
+        <div>
+          <h1>Simulação de cálculo</h1>
+          <p>Confira o IBS e a CBS de cada item da operação.</p>
+        </div>
+        <button
+          disabled={busy}
+          type="button"
+          onClick={() => {
+            change(initial);
+            calculate(null, initial);
+          }}
+        >
+          <RotateCcw />
+          Restaurar exemplo
+        </button>
+      </div>
+      <fieldset disabled={busy}>
+        <section>
+          <h2>
+            <ClipboardList />
+            Dados da operação
+          </h2>
+          <div className="fields">
+            {[
+              ["date", "Data de emissão", "date"],
+              ["uf", "UF"],
+              ["city", "Município (IBGE)"],
+            ].map(([k, n, t]) => (
+              <label key={k}>
+                {n}
+                <input
+                  required
+                  type={t || "text"}
+                  pattern={
+                    k === "uf"
+                      ? "[A-Z]{2}"
+                      : k === "city"
+                        ? "[0-9]{7}"
+                        : undefined
+                  }
+                  value={form[k]}
+                  onChange={(e) =>
+                    change({ [k]: e.target.value.toUpperCase() })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        </section>
+        <section>
+          <div className="row">
+            <h2>
+              <Boxes />
+              Itens <em>{form.items.length}</em>
+            </h2>
+            <button
+              type="button"
+              className="link"
+              onClick={() =>
+                change({
+                  items: [
+                    ...form.items,
+                    { ...product, ncm: "", baseCalculo: "" },
+                  ],
+                })
+              }
+            >
+              <Plus />
+              Adicionar item
+            </button>
+          </div>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  {[
+                    "#",
+                    "NCM",
+                    "CST",
+                    "cClassTrib",
+                    "Qtd.",
+                    "Un.",
+                    "Base (R$)",
+                    "",
+                  ].map((x) => (
+                    <th key={x}>{x}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {form.items.map((x, i) => (
+                  <tr key={i}>
+                    <td>{i + 1}</td>
+                    {Object.keys(product).map((k, j) => (
+                      <td key={k}>
+                        <input
+                          aria-label={k + " " + (i + 1)}
+                          required
+                          value={x[k]}
+                          pattern={["[0-9]{8}", "[0-9]{3}", "[0-9]{6}"][j]}
+                          type={j === 3 || j === 5 ? "number" : "text"}
+                          min={j === 3 ? "0.0001" : "0"}
+                          step={j === 5 ? "0.01" : "any"}
+                          onChange={(e) => update(i, k, e.target.value)}
+                        />
+                      </td>
+                    ))}
+                    <td>
+                      <button
+                        type="button"
+                        title="Excluir item"
+                        disabled={form.items.length === 1}
+                        onClick={() =>
+                          change({
+                            items: form.items.filter((_, j) => j !== i),
+                          })
+                        }
+                      >
+                        <Trash2 />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="actions">
+            <span>
+              Base informada{" "}
+              <strong>
+                {money(
+                  form.items.reduce((s, x) => s + Number(x.baseCalculo), 0),
+                )}
+              </strong>
+            </span>
+            <button className="primary">
+              <Play />
+              {busy ? "Calculando…" : "Validar e calcular"}
+            </button>
+          </div>
+        </section>
+      </fieldset>
+      {err && <pre className="error">{err}</pre>}
+      {result && (
+        <>
+          <div className="row heading">
+            <h2>Resultado da validação</h2>
+            <span className={"pill " + (bad ? "warn" : "")}>
+              {bad ? <AlertCircle /> : <CheckCircle2 />}
+              {bad
+                ? bad + " pendência(s) • Total parcial"
+                : "Todos os itens calculados"}
+            </span>
+          </div>
+          <div className="cards">
+            {[
+              ["IBS + CBS", ibs + cbs],
+              ["CBS federal", cbs],
+              ["IBS estadual", total?.gIBS?.gIBSUF?.vIBSUF],
+              ["IBS municipal", total?.gIBS?.gIBSMun?.vIBSMun],
+            ].map(([k, v]) => (
+              <div key={k}>
+                {k}
+                <b>{total ? money(v || 0) : "—"}</b>
+              </div>
+            ))}
+          </div>
+          <section>
+            {form.items.map((x, i) => {
+              const r = rows.find((r) => +r.nObj === i + 1),
+                g = r?.tribCalc?.IBSCBS?.gIBSCBS,
+                ok = r?.estadoItem === "CALCULADO";
+              return (
+                <details key={i} open={!ok}>
+                  <summary>
+                    <b>
+                      Item {i + 1} · {x.ncm}
+                    </b>
+                    {ok ? (
+                      <span>
+                        CBS {money(g?.gCBS?.vCBS || 0)}　 IBS{" "}
+                        {money(g?.vIBS || 0)}
+                      </span>
+                    ) : (
+                      <strong>{r?.estadoItem || "Sem retorno"}</strong>
+                    )}
+                  </summary>
+                  <pre>
+                    {pretty(
+                      ok ? r.tribCalc.IBSCBS?.memoriaCalculo || r : r || x,
+                    )}
+                  </pre>
+                </details>
+              );
+            })}
+            <details>
+              <summary>
+                <FileCode2 />
+                Requisição e resposta da API
+              </summary>
+              <Json value={result} />
+            </details>
+          </section>
+        </>
+      )}
+    </form>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);

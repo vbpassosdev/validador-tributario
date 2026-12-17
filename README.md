@@ -1,0 +1,37 @@
+# Validador Tributário
+
+Aplicação independente em React para testar a [Calculadora de Tributos da Receita Federal](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular) antes de integrar o cálculo de IBS e CBS a um ERP. O motor de cálculo é o do regime regular. O frontend envia a operação e exibe os valores retornados pela API.
+
+![Simulação com dois itens na calculadora](preview.png)
+
+## O que testar
+
+- **Simulação** — edite NCM, CST, classificação, quantidade, unidade e base por item. Expanda o resultado para consultar a memória de cálculo ou baixar o JSON.
+- **Classificação fiscal** — consulte a compatibilidade de NCM e cClassTrib na data do fato gerador.
+- **Explorador da API** — pesquise operações GET e POST a partir do OpenAPI. Para corpos mais complexos, consulte os exemplos no Swagger.
+
+### Por que conferir cada item?
+
+Com a versão 1.7.3 e a base V0074, o exemplo de 01/01/2026 soma R$ 2,70 de CBS e R$ 0,30 de IBS. Adicione um terceiro item com NCM 24021000, CST 000, classificação 999999 e base de R$ 50. A API de observabilidade pode retornar HTTP 200 com erro REG-005 no terceiro item. O total de R$ 3,00 abrange apenas os dois itens calculados.
+
+## Execução local
+
+Use Node 22.12+ ou 24, npm e Docker. Se a API já estiver em 127.0.0.1:18080, pule os comandos Docker.
+
+```sh
+git clone https://github.com/vbpassosdev/validador-tributario.git
+cd validador-tributario
+docker build -t rtc-regular ./backend
+docker run -d --name rtc-regular -e PORT=8080 -p 127.0.0.1:18080:8080 rtc-regular
+npm ci
+npm run dev
+```
+
+Abra http://127.0.0.1:5178 após a inicialização do Java. Para usar outra API, defina RTC_URL antes de iniciar o Vite, sem o sufixo /api. O build do frontend usa `npm run build`.
+
+## Arquitetura
+
+O arquivo vercel.json encaminha /api para um serviço de contêiner e as demais rotas para o Vite. O Dockerfile fixa a revisão do código oficial e gera o SQLite com Flyway. Para atualizar as regras, revise a versão da calculadora e reconstrua a imagem.
+
+Projeto experimental sem vínculo institucional com a Receita Federal. Use dados fictícios e não envie documentos reais à demonstração pública. A ferramenta não substitui a validação fiscal da operação.
+
