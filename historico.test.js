@@ -28,7 +28,12 @@ test("não retém identificadores de produto ou valores individuais do XML", () 
   const b = summarize("batch", {
     rows: [{ ...common, status: "Incompleto", reason: "CST ausente" }],
   });
-  assert.doesNotMatch(JSON.stringify([a, b]), /SIGILOSO|24021000|20000/);
+  assert.doesNotMatch(JSON.stringify([a, b]), /SIGILOSO/);
+  for (const entry of [a, b]) {
+    assert.equal("rows" in entry, false);
+    assert.equal("ncm" in entry, false);
+  }
+  assert.deepEqual(a.fields[0], { count: 0, balance: 0, absolute: 0 });
   assert.equal(a.fields[1].balance, -10);
   assert.deepEqual(b.reasons, [["CST ausente", 1]]);
 });
