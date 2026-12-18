@@ -26,6 +26,7 @@ import Audit from "./Audit";
 import { Analytics } from "@vercel/analytics/react";
 import Batch from "./Batch";
 import Dashboard from "./Dashboard";
+import { useHistory } from "./useHistory";
 import "./style.css";
 
 const pages = [
@@ -44,10 +45,10 @@ const paths = [
   "/produtos",
   "/dashboard",
 ];
-const initialPage = Math.max(
-  0,
-  paths.indexOf("/" + window.location.hash.slice(1)),
-);
+const initialPage =
+  window.location.hash === "#historico"
+    ? 5
+    : Math.max(0, paths.indexOf("/" + window.location.hash.slice(1)));
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const product = {
@@ -111,9 +112,17 @@ export function Json({ value }) {
   );
 }
 function App() {
+  const history = useHistory();
+  const [past, togglePast] = state(window.location.hash === "#historico");
+  function showPast(value) {
+    togglePast(value);
+    window.history.replaceState(null, "", value ? "#historico" : "#dashboard");
+    window.scrollTo(0, 0);
+  }
   const [batch, setBatch] = state(null),
     [audit, setAudit] = state(null);
   function navigate(i) {
+    togglePast(false);
     nav(i);
     if (i === 0) start(true);
     window.history.replaceState(
@@ -143,7 +152,10 @@ function App() {
   return (
     <>
       {import.meta.env.PROD && (
-        <Analytics route={paths[page]} path={paths[page]} />
+        <Analytics
+          route={past ? "/historico" : paths[page]}
+          path={past ? "/historico" : paths[page]}
+        />
       )}
       <aside>
         <div className="brand">
@@ -199,19 +211,36 @@ function App() {
           </div>
         </header>
         <article>
+          {history.error && (
+            <p role="alert" className="warn">
+              {history.error}
+            </p>
+          )}
           <div hidden={page !== 0}>{started && <Simulation />}</div>
           <div hidden={page !== 3}>
             <Audit
               request={request}
-              onResult={setAudit}
+              onResult={(v) => {
+                setAudit(v);
+                history.record("xml", v, version);
+              }}
               dashboard={() => navigate(5)}
             />
           </div>
           <div hidden={page !== 4}>
-            <Batch onResult={setBatch} dashboard={() => navigate(5)} />
+            <Batch
+              onResult={(v) => {
+                setBatch(v);
+                history.record("batch", v, version);
+              }}
+              dashboard={() => navigate(5)}
+            />
           </div>
           {page === 5 && (
             <Dashboard
+              history={history}
+              past={past}
+              showPast={showPast}
               batch={batch}
               audit={audit}
               navigate={navigate}

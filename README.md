@@ -12,7 +12,13 @@ Valide um lote e compare uma NF-e na mesma aba. Abra **Dashboard** para conferir
 
 O percentual central usa todos os registros da respectiva origem. Os valores em reais incluem apenas itens comparáveis. O saldo é a diferença entre ERP e calculadora. A soma absoluta acumula as diferenças sem compensar sinais opostos. Não some IBS total com suas parcelas estadual e municipal.
 
-Cada nova validação substitui o resultado anterior da mesma ferramenta. Trocar de arquivo ou alterar parâmetros invalida o respectivo resultado. Recarregar ou fechar a aba descarta os dados. Execute os testes com `node --test`.
+Cada nova validação substitui o resultado atual da mesma ferramenta. Trocar de arquivo ou alterar parâmetros invalida a visão atual. Os detalhes desaparecem ao recarregar ou fechar a aba.
+
+### [Histórico de validações](https://validador-tributario.vercel.app/#historico)
+
+As execuções concluídas geram resumos no armazenamento local do navegador. Eles incluem contagens, motivos do lote, diferenças financeiras agregadas, datas e versão da calculadora. Arquivos originais, nomes e identificadores de produtos ficam fora do histórico. Quem usa o mesmo perfil pode consultar os resumos. Os dados não sincronizam entre dispositivos e podem ser apagados pelo navegador. Exporte as execuções antes de limpar o armazenamento.
+
+Filtre pela data de execução e compare duas rodadas da mesma origem. A taxa do lote considera inconsistentes e incompletos entre produtos verificados. A taxa da NF-e considera itens divergentes entre comparados. Sem itens avaliados, a taxa fica indefinida. O gráfico mostra até 12 execuções em torno da selecionada. Testes com exemplos internos ficam separados das importações. A demonstração do dashboard não gera registros. Execute os testes com `node --test`.
 
 ### [Produtos em lote](https://validador-tributario.vercel.app/#produtos)
 

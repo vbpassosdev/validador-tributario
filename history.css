@@ -1,0 +1,163 @@
+.historyLine,
+.history > p {
+  margin-top: 14px;
+}
+.history .compareFields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.history .historyFilters .compareFields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.history label {
+  min-width: 0;
+}
+.history select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.history .trendNumbers {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.trendNumbers strong {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.trendNumbers b {
+  font-size: 18px;
+}
+.trendNumbers span {
+  font-size: 12px;
+  color: #526880;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.trendNumbers .fall {
+  color: #007669;
+}
+.trendNumbers .rise,
+.history .danger {
+  color: #ad343b;
+}
+.history .plot {
+  display: flex;
+  gap: 4px;
+  background: linear-gradient(#e4ebf2 1px, transparent 1px) 0 25px/100% 50px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.plot button {
+  display: flex;
+  flex: 1 0 55px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 2px;
+  font-size: 12px;
+  min-width: 55px;
+}
+.plot button[aria-pressed="true"] {
+  background: #e4f4f0;
+  color: #006c63;
+}
+.plot span {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100px;
+  width: 100%;
+  border-bottom: 1px solid #cbd7e0;
+}
+.plot i {
+  width: min(75%, 46px);
+  background: #7294b0;
+  border-radius: 5px 5px 0 0;
+}
+.plot button[aria-pressed="true"] i {
+  background: #008578;
+}
+.plot small {
+  display: block;
+  color: #486179;
+  padding: 0;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.history .compareRows {
+  margin-top: 16px;
+}
+.compareRows > div {
+  display: grid;
+  grid-template-columns: 1.2fr repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  text-align: right;
+  padding: 10px 5px;
+  font-size: 13px;
+  border-bottom: 1px solid #e5edf3;
+}
+.compareRows > div:first-child {
+  background: #f4f7fb;
+}
+.compareRows > div > :first-child {
+  text-align: left;
+}
+.history details {
+  margin-top: 6px;
+}
+.history summary {
+  font-weight: 600;
+  color: var(--green);
+}
+.history .run {
+  display: grid;
+  grid-template-columns: 1.3fr 0.8fr 0.6fr 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #e5edf3;
+}
+.history .danger:hover {
+  background: #fff0f0;
+  color: #972731;
+}
+.history .run button {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 640px) {
+  .history .compareFields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .history .run {
+    grid-template-columns: 1fr 1fr auto;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .history .run > div {
+    grid-column: 1/3;
+  }
+  .history .run > button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .history .run > span:nth-child(4) {
+    grid-column: 1/4;
+  }
+  .history .compareRows > div {
+    font-size: 12px;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 5px;
+  }
+  .history .trendNumbers {
+    gap: 12px;
+  }
+}

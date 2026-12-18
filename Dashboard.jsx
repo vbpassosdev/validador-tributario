@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import History from "./History";
 import {
   FileSpreadsheet,
   FileCheck2,
@@ -192,7 +193,15 @@ function sourceText(result) {
     (result.date?.slice(0, 10).split("-").reverse().join("/") || "Sem data")
   );
 }
-export default function Dashboard({ batch, audit, request, navigate }) {
+export default function Dashboard({
+  batch,
+  audit,
+  request,
+  navigate,
+  history,
+  past,
+  showPast,
+}) {
   const [example, setExample] = useState(null),
     [loading, setLoading] = useState(false),
     [error, fail] = useState(""),
@@ -256,189 +265,205 @@ export default function Dashboard({ batch, audit, request, navigate }) {
     <div className="dash">
       <div className="title">
         <h1>Dashboard de inconsistências</h1>
-        {(b || a) && (
-          <div className="switch">
-            {["Tudo", "Produtos", "NF-e"].map((s) => (
-              <button
-                key={s}
-                aria-pressed={scope === s}
-                onClick={() => setScope(s)}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <p>
-        Último lote e última NF-e desta aba. Os resultados são descartados ao
-        recarregar ou fechar a página.
-      </p>
-      {example && (
-        <div className="example">
-          <b>Demonstração com dados fictícios</b>
-          <button
-            onClick={() => {
-              setExample(null);
-              setScope("Tudo");
-            }}
-          >
-            Sair da demonstração
+        <div className="switch">
+          <button aria-pressed={!past} onClick={() => showPast(false)}>
+            Visão atual
+          </button>
+          <button aria-pressed={past} onClick={() => showPast(true)}>
+            Histórico
           </button>
         </div>
-      )}
-      {!b && !a && (
-        <section className="intro">
-          <ChartNoAxesColumn />
-          <h2>Comece com uma validação</h2>
-          <p>
-            Importe um arquivo abaixo ou explore o painel com os dois exemplos
-            do projeto.
-          </p>
-          <button className="primary" disabled={loading} onClick={demo}>
-            <Play />
-            {loading ? "Consultando a calculadora…" : "Ver demonstração"}
-          </button>
-          {error && <p role="alert">{error}</p>}
-        </section>
-      )}
-      <div className="panels">
-        {showB && (
-          <section>
-            <div className="row">
-              <h2>
-                <FileSpreadsheet />
-                Produtos em lote
-              </h2>
-              <button className="link" onClick={() => navigate(4)}>
-                {batch ? "Ver lote" : "Importar"}
-                <ArrowUpRight />
-              </button>
-            </div>
-            <p>
-              {sourceText(b)}
-              {b && " · " + b.rows.length + " produtos"}
-            </p>
-            {!prod ? (
-              <p>
-                Valide um Excel ou CSV para identificar problemas de NCM, CST e
-                cClassTrib.
-              </p>
-            ) : (
-              <>
-                <Distribution counts={prod.counts} names={productStates} />
-                <h3>Motivos das pendências</h3>
-                {!prod.reasons.length ? (
-                  <p>Todos os produtos são compatíveis.</p>
-                ) : (
-                  <>
-                    <Bars
-                      list={prod.reasons.slice(0, 6)}
-                      total={b.rows.length}
-                    />
-                    <p>
-                      Até seis motivos mais frequentes. Um produto pode ter mais
-                      de um motivo.
-                    </p>
-                  </>
-                )}
-              </>
-            )}
-          </section>
-        )}
-        {showA && (
-          <section>
-            <div className="row">
-              <h2>
-                <FileCheck2 />
-                Auditoria de NF-e
-              </h2>
-              <button className="link" onClick={() => navigate(3)}>
-                {audit ? "Ver nota" : "Importar"}
-                <ArrowUpRight />
-              </button>
-            </div>
-            <p>
-              {sourceText(a)}
-              {a && " · " + a.rows.length + " itens"}
-            </p>
-            {!note ? (
-              <p>
-                Compare um XML de NF-e com a calculadora para conferir a base, o
-                IBS e a CBS.
-              </p>
-            ) : (
-              <>
-                <Distribution counts={note.counts} names={xmlStates} />
-                <h3>Itens com diferença por campo</h3>
-                {note.compared ? (
-                  <>
-                    <Bars
-                      list={note.stats.map((s) => [s.label, s.count])}
-                      total={note.compared}
-                    />
-                    <p>
-                      Somente os {note.compared} itens comparados. Um item pode
-                      divergir em vários campos.
-                    </p>
-                  </>
-                ) : (
-                  <p>Sem itens comparáveis.</p>
-                )}
-                {note.simulated > 0 && (
-                  <p className="warn">
-                    {note.simulated} item(ns) com cálculo simulado.
-                  </p>
-                )}
-              </>
-            )}
-          </section>
-        )}
       </div>
-      {showA && note?.compared > 0 && (
-        <section>
-          <h2>Diferenças em reais</h2>
-          <p>
-            Saldo = ERP menos calculadora. A soma absoluta mantém as diferenças
-            de sinais opostos. O IBS total já inclui as parcelas estadual e
-            municipal.
-          </p>
-          <div className="ledger">
-            <div>
-              <b>Campo</b>
-              <b>ERP</b>
-              <b>Calculadora</b>
-              <b>Saldo</b>
-              <b>Soma absoluta</b>
-            </div>
-            {note.stats.map((s) => (
-              <div key={s.label} className={s.count ? "flagged" : ""}>
-                <b>{s.label}</b>
-                {[
-                  money(s.erp),
-                  money(s.rtc),
-                  signed(s.erp - s.rtc),
-                  money(s.absolute),
-                ].map((v, i) => (
-                  <span
-                    key={i}
-                    data-label={
-                      ["ERP", "Calculadora", "Saldo", "Soma absoluta"][i]
-                    }
+      {past ? (
+        <History history={history} />
+      ) : (
+        <>
+          <div className="row historyLine">
+            <p>
+              Último lote e última NF-e desta aba. O histórico mantém apenas
+              resumos neste navegador.
+            </p>
+            {(b || a) && (
+              <div className="switch">
+                {["Tudo", "Produtos", "NF-e"].map((s) => (
+                  <button
+                    key={s}
+                    aria-pressed={scope === s}
+                    onClick={() => setScope(s)}
                   >
-                    {v}
-                  </span>
+                    {s}
+                  </button>
                 ))}
               </div>
-            ))}
+            )}
           </div>
-        </section>
-      )}
-      {((showA && a) || (showB && b)) && (
-        <Issues
-          key={scope + Boolean(example) + Boolean(a) + Boolean(b)}
-          issues={issues}
-        />
+          {example && (
+            <div className="example">
+              <b>Demonstração com dados fictícios</b>
+              <button
+                onClick={() => {
+                  setExample(null);
+                  setScope("Tudo");
+                }}
+              >
+                Sair da demonstração
+              </button>
+            </div>
+          )}
+          {!b && !a && (
+            <section className="intro">
+              <ChartNoAxesColumn />
+              <h2>Comece com uma validação</h2>
+              <p>
+                Importe um arquivo abaixo ou explore o painel com os dois
+                exemplos do projeto.
+              </p>
+              <button className="primary" disabled={loading} onClick={demo}>
+                <Play />
+                {loading ? "Consultando a calculadora…" : "Ver demonstração"}
+              </button>
+              {error && <p role="alert">{error}</p>}
+            </section>
+          )}
+          <div className="panels">
+            {showB && (
+              <section>
+                <div className="row">
+                  <h2>
+                    <FileSpreadsheet />
+                    Produtos em lote
+                  </h2>
+                  <button className="link" onClick={() => navigate(4)}>
+                    {batch ? "Ver lote" : "Importar"}
+                    <ArrowUpRight />
+                  </button>
+                </div>
+                <p>
+                  {sourceText(b)}
+                  {b && " · " + b.rows.length + " produtos"}
+                </p>
+                {!prod ? (
+                  <p>
+                    Valide um Excel ou CSV para identificar problemas de NCM,
+                    CST e cClassTrib.
+                  </p>
+                ) : (
+                  <>
+                    <Distribution counts={prod.counts} names={productStates} />
+                    <h3>Motivos das pendências</h3>
+                    {!prod.reasons.length ? (
+                      <p>Todos os produtos são compatíveis.</p>
+                    ) : (
+                      <>
+                        <Bars
+                          list={prod.reasons.slice(0, 6)}
+                          total={b.rows.length}
+                        />
+                        <p>
+                          Até seis motivos mais frequentes. Um produto pode ter
+                          mais de um motivo.
+                        </p>
+                      </>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
+            {showA && (
+              <section>
+                <div className="row">
+                  <h2>
+                    <FileCheck2 />
+                    Auditoria de NF-e
+                  </h2>
+                  <button className="link" onClick={() => navigate(3)}>
+                    {audit ? "Ver nota" : "Importar"}
+                    <ArrowUpRight />
+                  </button>
+                </div>
+                <p>
+                  {sourceText(a)}
+                  {a && " · " + a.rows.length + " itens"}
+                </p>
+                {!note ? (
+                  <p>
+                    Compare um XML de NF-e com a calculadora para conferir a
+                    base, o IBS e a CBS.
+                  </p>
+                ) : (
+                  <>
+                    <Distribution counts={note.counts} names={xmlStates} />
+                    <h3>Itens com diferença por campo</h3>
+                    {note.compared ? (
+                      <>
+                        <Bars
+                          list={note.stats.map((s) => [s.label, s.count])}
+                          total={note.compared}
+                        />
+                        <p>
+                          Somente os {note.compared} itens comparados. Um item
+                          pode divergir em vários campos.
+                        </p>
+                      </>
+                    ) : (
+                      <p>Sem itens comparáveis.</p>
+                    )}
+                    {note.simulated > 0 && (
+                      <p className="warn">
+                        {note.simulated} item(ns) com cálculo simulado.
+                      </p>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
+          </div>
+          {showA && note?.compared > 0 && (
+            <section>
+              <h2>Diferenças em reais</h2>
+              <p>
+                Saldo = ERP menos calculadora. A soma absoluta mantém as
+                diferenças de sinais opostos. O IBS total já inclui as parcelas
+                estadual e municipal.
+              </p>
+              <div className="ledger">
+                <div>
+                  <b>Campo</b>
+                  <b>ERP</b>
+                  <b>Calculadora</b>
+                  <b>Saldo</b>
+                  <b>Soma absoluta</b>
+                </div>
+                {note.stats.map((s) => (
+                  <div key={s.label} className={s.count ? "flagged" : ""}>
+                    <b>{s.label}</b>
+                    {[
+                      money(s.erp),
+                      money(s.rtc),
+                      signed(s.erp - s.rtc),
+                      money(s.absolute),
+                    ].map((v, i) => (
+                      <span
+                        key={i}
+                        data-label={
+                          ["ERP", "Calculadora", "Saldo", "Soma absoluta"][i]
+                        }
+                      >
+                        {v}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          {((showA && a) || (showB && b)) && (
+            <Issues
+              key={scope + Boolean(example) + Boolean(a) + Boolean(b)}
+              issues={issues}
+            />
+          )}
+        </>
       )}
     </div>
   );
