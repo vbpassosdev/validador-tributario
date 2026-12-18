@@ -6,6 +6,18 @@ Aplicação independente em React para testar a [Calculadora de Tributos da Rece
 
 ## O que testar
 
+### [Produtos em lote](https://validador-tributario.vercel.app/#produtos)
+
+Importe Excel (.xlsx) ou CSV de até 10 MB. A primeira linha contém os cabeçalhos. Selecione a aba, confirme NCM, CST de IBS/CBS, cClassTrib e a data de referência. Código e nome do produto são opcionais. Prefira colunas de texto para preservar zeros à esquerda. Ative a recomposição de zeros apenas se a planilha tiver perdido esses dígitos.
+
+O arquivo é processado no navegador. O sistema consulta as listas vigentes, verifica o vínculo entre CST e cClassTrib e envia uma consulta para cada combinação distinta de NCM e classificação aprovada nas etapas anteriores. Uma falha de comunicação fica separada das inconsistências. O relatório Excel inclui todas as linhas, mesmo ao filtrar a tela.
+
+O exemplo usa 01/01/2026. Para executar os testes automatizados do lote, rode `node --test produtos.test.js`.
+
+O Web Analytics registra visualizações das seções em produção. O painel é privado. A integração usa caminhos fixos e não inclui os valores da planilha nas métricas.
+
+### Outras ferramentas
+
 - **[Conferência de NF-e](https://validador-tributario.vercel.app/#nfe)** — importe uma nota modelo 55 ou clique em **Testar exemplo** e depois em **Comparar valores**. O exemplo fictício contém uma diferença de R$ 0,10 na CBS do segundo item.
 - A tela usa a data de emissão e sugere um município. Confira o local e a data do fato gerador antes de enviar. O navegador extrai os componentes financeiros, os códigos fiscais e os dados de quantidade e unidade. A API recebe esses campos e recalcula a base. O XML completo permanece no dispositivo.
 - A diferença é o valor do ERP menos o da calculadora. O comparativo considera somente itens com valores disponíveis nos dois lados. Operações especiais, notas do Simples e grupos incompletos podem exigir revisão manual. A ferramenta não valida assinatura nem autorização da NF-e.

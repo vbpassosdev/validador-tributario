@@ -468,7 +468,7 @@ h2,
   nav {
     display: grid;
     width: 100%;
-    grid-template-columns: 1.1fr 1.35fr .75fr .75fr;
+    grid-template-columns: 1.5fr repeat(4,1fr);
     gap: 4px;
   }
   nav button {

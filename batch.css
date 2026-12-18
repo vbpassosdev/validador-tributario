@@ -1,0 +1,92 @@
+.batch .mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0 14px;
+}
+.batch .mapping select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.batch .mapping label {
+  min-width: 0;
+}
+.batch .pad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.batch .pad input {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--green);
+}
+.batch p.warn {
+  margin-bottom: 12px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 15px 0;
+}
+.filters button {
+  font-size: 13px;
+  color: #486177;
+}
+.filters [aria-pressed="true"] {
+  background: #d9f4ef;
+  color: #006b60;
+}
+.product {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  border-top: 1px solid #e4ebef;
+  padding: 15px 0;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.product .pill {
+  width: fit-content;
+}
+.product p {
+  font-size: 13px;
+  margin: 3px 0;
+}
+.codes {
+  display: grid;
+  grid-template-columns: 1.2fr 0.75fr 1fr;
+  gap: 6px;
+}
+.codes small {
+  display: block;
+  color: #526880;
+  padding: 0;
+  margin-bottom: 4px;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.codes b {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 800px) {
+  .product {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .batch .row {
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 801px) and (max-width: 1000px) {
+  aside nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

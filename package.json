@@ -8,9 +8,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "lucide-react": "^0.577.0",
+    "papaparse": "^5.7.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "lucide-react": "^0.577.0"
+    "read-excel-file": "^9.3.29",
+    "write-excel-file": "^4.1.19"
   },
   "devDependencies": {
     "vite": "^7.3.0"

@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import Explorer from "./Explorer";
 import Audit from "./Audit";
+import {Analytics} from '@vercel/analytics/react'
+import Batch from "./Batch";
 import "./style.css";
 
 const pages = [
@@ -29,7 +31,10 @@ const pages = [
   ["Classificação fiscal", BookOpen],
   ["Explorador da API", Braces],
   ["Conferência de NF-e", FileCheck2],
+  ["Produtos em lote", Layers3],
 ];
+const paths=['/','/classificacao','/api-explorer','/nfe','/produtos']
+const initialPage = Math.max(0,paths.indexOf('/'+window.location.hash.slice(1)))
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const product = {
@@ -93,8 +98,8 @@ export function Json({ value }) {
   );
 }
 function App() {
-  const [page, nav] = state(window.location.hash === "#nfe" ? 3 : 0),
-    [started, start] = state(window.location.hash !== "#nfe"),
+  const [page, nav] = state(initialPage),
+    [started, start] = state(initialPage===0),
     [version, setV] = state(null),
     [spec, setSpec] = state(null);
   effect(() => {
@@ -112,6 +117,7 @@ function App() {
   }, []);
   return (
     <>
+      {import.meta.env.PROD&&<Analytics route={paths[page]} path={paths[page]} />}
       <aside>
         <div className="brand">
           <i>
@@ -137,7 +143,7 @@ function App() {
                 window.history.replaceState(
                   null,
                   "",
-                  i === 3 ? "#nfe" : window.location.pathname,
+                  i ? "#"+paths[i].slice(1) : window.location.pathname,
                 );
                 window.scrollTo(0, 0);
               }}
@@ -145,7 +151,7 @@ function App() {
               <Icon />
               <span className="wide">{name}</span>
               <span className="compact">
-                {["Simulação", "Classificação", "API", "NF-e"][i]}
+                {["Simulação", "CST", "API", "NF-e","Lote"][i]}
               </span>
             </button>
           ))}
@@ -177,6 +183,7 @@ function App() {
         <article>
           <div hidden={page !== 0}>{started && <Simulation />}</div>
           {page === 3 && <Audit request={request} />}
+          {page === 4 && <Batch/>}
           {(page === 1 || page === 2) && (
             <Explorer key={page} simple={page === 1} spec={spec} />
           )}
