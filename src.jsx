@@ -18,15 +18,17 @@ import {
   Download,
   FileCode2,
   Database,
-  Search,
+  FileCheck2,
 } from "lucide-react";
 import Explorer from "./Explorer";
+import Audit from "./Audit";
 import "./style.css";
 
 const pages = [
   ["Simulação", Calculator],
   ["Classificação fiscal", BookOpen],
   ["Explorador da API", Braces],
+  ["Conferência de NF-e", FileCheck2],
 ];
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -91,7 +93,8 @@ export function Json({ value }) {
   );
 }
 function App() {
-  const [page, nav] = state(0),
+  const [page, nav] = state(window.location.hash === "#nfe" ? 3 : 0),
+    [started, start] = state(window.location.hash !== "#nfe"),
     [version, setV] = state(null),
     [spec, setSpec] = state(null);
   effect(() => {
@@ -130,13 +133,19 @@ function App() {
               className={page === i ? "on" : ""}
               onClick={() => {
                 nav(i);
+                if (i === 0) start(true);
+                window.history.replaceState(
+                  null,
+                  "",
+                  i === 3 ? "#nfe" : window.location.pathname,
+                );
                 window.scrollTo(0, 0);
               }}
             >
               <Icon />
               <span className="wide">{name}</span>
               <span className="compact">
-                {["Simulação", "Classificação", "API"][i]}
+                {["Simulação", "Classificação", "API", "NF-e"][i]}
               </span>
             </button>
           ))}
@@ -166,10 +175,9 @@ function App() {
           </div>
         </header>
         <article>
-          <div hidden={page !== 0}>
-            <Simulation />
-          </div>
-          {page !== 0 && (
+          <div hidden={page !== 0}>{started && <Simulation />}</div>
+          {page === 3 && <Audit request={request} />}
+          {(page === 1 || page === 2) && (
             <Explorer key={page} simple={page === 1} spec={spec} />
           )}
         </article>

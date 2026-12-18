@@ -1,0 +1,130 @@
+.audit p {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.audit .row {
+  flex-wrap: wrap;
+}
+.audit .actions {
+  margin-top: 18px;
+}
+.audit select {
+  width: auto;
+  max-width: 100%;
+}
+.audit .fields {
+  grid-template-columns: 2fr 0.6fr 1fr;
+}
+.audit .drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  padding: 42px 12px;
+  text-align: center;
+  background: #f2fbfa;
+  border: 2px dashed #8accc2;
+  border-radius: 12px;
+  color: #116258;
+  font-size: 14px;
+}
+.drop:focus-within,
+.drop:hover {
+  outline: 2px solid teal;
+}
+.drop svg {
+  width: 36px;
+  height: 36px;
+}
+.drop b {
+  font-size: 18px;
+}
+.drop input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.audit summary {
+  line-height: 1.8;
+  cursor: pointer;
+  display: flow-root;
+}
+.audit summary:before {
+  content: "▸ ";
+  color: #007c70;
+}
+.audit details[open] > summary:before {
+  content: "▾ ";
+}
+.audit summary .pill {
+  line-height: 1.25;
+  width: fit-content;
+}
+.audit p.warn {
+  padding: 12px;
+  border-radius: 8px;
+}
+.matrix {
+  margin: 14px 0;
+  font-variant-numeric: tabular-nums;
+}
+.matrix > div {
+  display: grid;
+  grid-template-columns: 1.15fr repeat(3, minmax(0, 1fr));
+  text-align: right;
+  padding: 11px 8px;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #edf1f5;
+}
+.matrix > div > :first-child {
+  text-align: left;
+}
+.matrix > div:first-child {
+  background: #f2f6fb;
+  font-size: 13px;
+}
+.matrix .mismatch {
+  background: #fff6ea;
+  color: #98420d;
+}
+@media (max-width: 800px) {
+  .audit .fields {
+    grid-template-columns: 1fr 2fr;
+  }
+  .audit .fields label:first-child {
+    grid-column: 1/-1;
+  }
+  .audit .fields label:last-child {
+    grid-column: auto;
+  }
+  .matrix > div {
+    font-size: 13px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 10px 4px;
+  }
+  .matrix > div > :first-child {
+    grid-column: 1/-1;
+    font-weight: 600;
+  }
+  .matrix > div:first-child > :first-child {
+    display: none;
+  }
+  .matrix > div > :nth-child(2) {
+    text-align: left;
+  }
+  .audit .drop {
+    padding: 26px 10px;
+  }
+}
+@media (min-width: 801px) and (max-width: 940px) {
+  nav button {
+    padding: 8px 5px;
+    gap: 4px;
+  }
+}

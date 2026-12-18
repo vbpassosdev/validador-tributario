@@ -6,6 +6,10 @@ Aplicação independente em React para testar a [Calculadora de Tributos da Rece
 
 ## O que testar
 
+- **[Conferência de NF-e](https://validador-tributario.vercel.app/#nfe)** — importe uma nota modelo 55 ou clique em **Testar exemplo** e depois em **Comparar valores**. O exemplo fictício contém uma diferença de R$ 0,10 na CBS do segundo item.
+- A tela usa a data de emissão e sugere um município. Confira o local e a data do fato gerador antes de enviar. O navegador extrai os componentes financeiros, os códigos fiscais e os dados de quantidade e unidade. A API recebe esses campos e recalcula a base. O XML completo permanece no dispositivo.
+- A diferença é o valor do ERP menos o da calculadora. O comparativo considera somente itens com valores disponíveis nos dois lados. Operações especiais, notas do Simples e grupos incompletos podem exigir revisão manual. A ferramenta não valida assinatura nem autorização da NF-e.
+
 - **Simulação** — edite NCM, CST, classificação, quantidade, unidade e base por item. Expanda o resultado para consultar a memória de cálculo ou baixar o JSON.
 - **Classificação fiscal** — consulte a compatibilidade de NCM e cClassTrib na data do fato gerador.
 - **Explorador da API** — pesquise operações GET e POST a partir do OpenAPI. Para corpos mais complexos, consulte os exemplos no Swagger.

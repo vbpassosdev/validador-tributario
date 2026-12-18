@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Recorte fictício para simulação, sem validade fiscal. -->
+<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+ <infNFe versao="4.00">
+  <ide><mod>55</mod><nNF>123</nNF><dhEmi>2026-01-01T09:50:05-03:00</dhEmi><cMunFG>4314902</cMunFG></ide>
+  <emit><CRT>3</CRT></emit>
+  <dest><enderDest><cMun>4314902</cMun><UF>RS</UF></enderDest></dest>
+  <det nItem="1">
+   <prod><xProd>Produto de teste 1</xProd><NCM>24021000</NCM><uCom>VN</uCom><qCom>1.0000</qCom><vProd>200.00</vProd></prod>
+   <imposto>
+    <IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib>
+     <gIBSCBS><vBC>200.00</vBC>
+      <gIBSUF><vIBSUF>0.20</vIBSUF></gIBSUF>
+      <gIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun>
+      <vIBS>0.20</vIBS><gCBS><vCBS>1.80</vCBS></gCBS>
+     </gIBSCBS>
+    </IBSCBS>
+   </imposto>
+  </det>
+  <det nItem="2">
+   <prod><xProd>Produto de teste 2</xProd><NCM>24021000</NCM><uCom>VN</uCom><qCom>1.0000</qCom><vProd>110.00</vProd><vDesc>10.00</vDesc></prod>
+   <imposto>
+    <IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib>
+     <gIBSCBS><vBC>100.00</vBC>
+      <gIBSUF><vIBSUF>0.10</vIBSUF></gIBSUF>
+      <gIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun>
+      <vIBS>0.10</vIBS><gCBS><vCBS>1.00</vCBS></gCBS>
+     </gIBSCBS>
+    </IBSCBS>
+   </imposto>
+  </det>
+  <total><IBSCBSTot><vBCIBSCBS>300.00</vBCIBSCBS><gIBS><gIBSUF><vIBSUF>0.30</vIBSUF></gIBSUF><gIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBS>0.30</vIBS></gIBS><gCBS><vCBS>2.80</vCBS></gCBS></IBSCBSTot></total>
+ </infNFe>
+</NFe>
