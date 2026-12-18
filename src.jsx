@@ -19,11 +19,13 @@ import {
   FileCode2,
   Database,
   FileCheck2,
+  LayoutDashboard,
 } from "lucide-react";
 import Explorer from "./Explorer";
 import Audit from "./Audit";
-import {Analytics} from '@vercel/analytics/react'
+import { Analytics } from "@vercel/analytics/react";
 import Batch from "./Batch";
+import Dashboard from "./Dashboard";
 import "./style.css";
 
 const pages = [
@@ -32,9 +34,20 @@ const pages = [
   ["Explorador da API", Braces],
   ["Conferência de NF-e", FileCheck2],
   ["Produtos em lote", Layers3],
+  ["Dashboard", LayoutDashboard],
 ];
-const paths=['/','/classificacao','/api-explorer','/nfe','/produtos']
-const initialPage = Math.max(0,paths.indexOf('/'+window.location.hash.slice(1)))
+const paths = [
+  "/",
+  "/classificacao",
+  "/api-explorer",
+  "/nfe",
+  "/produtos",
+  "/dashboard",
+];
+const initialPage = Math.max(
+  0,
+  paths.indexOf("/" + window.location.hash.slice(1)),
+);
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const product = {
@@ -98,8 +111,20 @@ export function Json({ value }) {
   );
 }
 function App() {
+  const [batch, setBatch] = state(null),
+    [audit, setAudit] = state(null);
+  function navigate(i) {
+    nav(i);
+    if (i === 0) start(true);
+    window.history.replaceState(
+      null,
+      "",
+      i ? "#" + paths[i].slice(1) : window.location.pathname,
+    );
+    window.scrollTo(0, 0);
+  }
   const [page, nav] = state(initialPage),
-    [started, start] = state(initialPage===0),
+    [started, start] = state(initialPage === 0),
     [version, setV] = state(null),
     [spec, setSpec] = state(null);
   effect(() => {
@@ -117,7 +142,9 @@ function App() {
   }, []);
   return (
     <>
-      {import.meta.env.PROD&&<Analytics route={paths[page]} path={paths[page]} />}
+      {import.meta.env.PROD && (
+        <Analytics route={paths[page]} path={paths[page]} />
+      )}
       <aside>
         <div className="brand">
           <i>
@@ -137,21 +164,12 @@ function App() {
               aria-current={page === i ? "page" : undefined}
               aria-label={name}
               className={page === i ? "on" : ""}
-              onClick={() => {
-                nav(i);
-                if (i === 0) start(true);
-                window.history.replaceState(
-                  null,
-                  "",
-                  i ? "#"+paths[i].slice(1) : window.location.pathname,
-                );
-                window.scrollTo(0, 0);
-              }}
+              onClick={() => navigate(i)}
             >
               <Icon />
               <span className="wide">{name}</span>
               <span className="compact">
-                {["Simulação", "CST", "API", "NF-e","Lote"][i]}
+                {["Simulação", "CST", "API", "NF-e", "Lote", "Painel"][i]}
               </span>
             </button>
           ))}
@@ -182,8 +200,24 @@ function App() {
         </header>
         <article>
           <div hidden={page !== 0}>{started && <Simulation />}</div>
-          {page === 3 && <Audit request={request} />}
-          {page === 4 && <Batch/>}
+          <div hidden={page !== 3}>
+            <Audit
+              request={request}
+              onResult={setAudit}
+              dashboard={() => navigate(5)}
+            />
+          </div>
+          <div hidden={page !== 4}>
+            <Batch onResult={setBatch} dashboard={() => navigate(5)} />
+          </div>
+          {page === 5 && (
+            <Dashboard
+              batch={batch}
+              audit={audit}
+              navigate={navigate}
+              request={request}
+            />
+          )}
           {(page === 1 || page === 2) && (
             <Explorer key={page} simple={page === 1} spec={spec} />
           )}
@@ -247,8 +281,13 @@ function Simulation() {
               nominalFields.map(([key, label]) => {
                 const value = aliquotasNominais?.[key];
                 const rate = Number(value);
-                if (value == null || String(value).trim() === "" ||
-                    !Number.isFinite(rate) || rate < 0 || rate > 100) {
+                if (
+                  value == null ||
+                  String(value).trim() === "" ||
+                  !Number.isFinite(rate) ||
+                  rate < 0 ||
+                  rate > 100
+                ) {
                   throw Error(`Item ${i + 1}: informe ${label} entre 0 e 100.`);
                 }
                 return [key, rate];
@@ -282,10 +321,14 @@ function Simulation() {
   const itemResults = form.items.map((_, i) => rowsByItem.get(i + 1));
   const good = itemResults.filter(isCalculated).length;
   const bad = itemResults.length - good;
-  const simulated = itemResults.some((row) => row?.estadoItem === "CALCULO_SIMULADO");
+  const simulated = itemResults.some(
+    (row) => row?.estadoItem === "CALCULO_SIMULADO",
+  );
   const summary = bad
     ? `${bad} pendência(s) • ${good === 0 ? "Nenhum item calculado" : "Total parcial"}`
-    : simulated ? "Simulação completa" : "Todos os itens calculados";
+    : simulated
+      ? "Simulação completa"
+      : "Todos os itens calculados";
   const total = result?.output.total?.tribCalc?.IBSCBSTot;
   const cbs = Number(total?.gCBS?.vCBS || 0),
     ibs = Number(total?.gIBS?.vIBS || 0);
@@ -384,7 +427,9 @@ function Simulation() {
                     "Qtd.",
                     "Un.",
                     "Base (R$)",
-                    ...(nominalRequired ? nominalFields.map(([, label]) => label) : []),
+                    ...(nominalRequired
+                      ? nominalFields.map(([, label]) => label)
+                      : []),
                     "",
                   ].map((x) => (
                     <th key={x}>{x}</th>
@@ -429,26 +474,31 @@ function Simulation() {
                         />
                       </td>
                     ))}
-                    {nominalRequired && nominalFields.map(([key, label]) => (
-                      <td key={key}>
-                        <label className="compact" htmlFor={key + i}>{label}</label>
-                        <input
-                          id={key + i}
-                          aria-label={label + " — item " + (i + 1)}
-                          type="number"
-                          inputMode="decimal"
-                          min="0"
-                          max="100"
-                          step="any"
-                          required
-                          value={x.aliquotasNominais?.[key] ?? ""}
-                          onChange={(e) => update(i, "aliquotasNominais", {
-                            ...x.aliquotasNominais,
-                            [key]: e.target.value,
-                          })}
-                        />
-                      </td>
-                    ))}
+                    {nominalRequired &&
+                      nominalFields.map(([key, label]) => (
+                        <td key={key}>
+                          <label className="compact" htmlFor={key + i}>
+                            {label}
+                          </label>
+                          <input
+                            id={key + i}
+                            aria-label={label + " — item " + (i + 1)}
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            max="100"
+                            step="any"
+                            required
+                            value={x.aliquotasNominais?.[key] ?? ""}
+                            onChange={(e) =>
+                              update(i, "aliquotasNominais", {
+                                ...x.aliquotasNominais,
+                                [key]: e.target.value,
+                              })
+                            }
+                          />
+                        </td>
+                      ))}
                     <td>
                       <button
                         type="button"
@@ -493,7 +543,11 @@ function Simulation() {
       {result && (
         <>
           <div className="row heading" ref={results} role="status">
-            <h2>{nominalRequired || simulated ? "Resultado da simulação" : "Resultado da validação"}</h2>
+            <h2>
+              {nominalRequired || simulated
+                ? "Resultado da simulação"
+                : "Resultado da validação"}
+            </h2>
             <span className={"pill " + (bad ? "warn" : "")}>
               {bad ? <AlertCircle /> : <CheckCircle2 />}
               {summary}

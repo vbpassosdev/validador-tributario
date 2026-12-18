@@ -42,7 +42,8 @@ function Grid({ erp, rtc, first = "ERP", second = "Receita" }) {
     </div>
   );
 }
-export default function Audit({ request }) {
+export default function Audit({ request, onResult, dashboard }) {
+  const [example, setExample] = useState(false);
   const [note, set] = useState(null),
     [rows, save] = useState(null),
     [error, fail] = useState(""),
@@ -51,6 +52,8 @@ export default function Audit({ request }) {
   async function load(file) {
     if (busy || !file) return;
     set(null);
+    onResult(null);
+    setExample(file === demo);
     save(null);
     fail("");
     wait(true);
@@ -78,17 +81,29 @@ export default function Audit({ request }) {
   });
   const inputs = prepared.flatMap((r) => (r.input ? [r.input] : []));
   function edit(key, v) {
+    onResult(null);
     save(null);
     fail("");
     set({ ...note, [key]: v });
   }
   async function run(e) {
     e.preventDefault();
+    onResult(null);
     fail("");
     save(null);
     pick("Todos");
     wait(true);
     try {
+      if (!inputs.length) {
+        save(prepared);
+        onResult({
+          rows: prepared,
+          date: note.date,
+          declared: note.declared,
+          example,
+        });
+        return;
+      }
       const data = {
         id: crypto.randomUUID().replaceAll("-", ""),
         versao: "0.0.1",
@@ -108,7 +123,14 @@ export default function Audit({ request }) {
       );
       if (!Array.isArray(result.objetos))
         throw Error("A API não retornou os itens esperados.");
-      save(compare(prepared, result));
+      const compared = compare(prepared, result);
+      save(compared);
+      onResult({
+        rows: compared,
+        date: note.date,
+        declared: note.declared,
+        example,
+      });
     } catch (e) {
       fail("Não foi possível comparar. " + e.message);
     } finally {
@@ -188,6 +210,7 @@ export default function Audit({ request }) {
                 onClick={() => {
                   set(null);
                   save(null);
+                  onResult(null);
                   fail("");
                 }}
               >
@@ -242,9 +265,17 @@ export default function Audit({ request }) {
                   <span>
                     {inputs.length} de {items.length} itens preparados
                   </span>
-                  <button className="primary" disabled={!inputs.length}>
+                  <button
+                    className="primary"
+                    type={inputs.length ? "submit" : "button"}
+                    onClick={inputs.length ? undefined : run}
+                  >
                     <Play />
-                    {busy ? "Calculando…" : "Comparar valores"}
+                    {busy
+                      ? "Calculando…"
+                      : inputs.length
+                        ? "Comparar valores"
+                        : "Listar pendências"}
                   </button>
                 </div>
               </fieldset>
@@ -252,6 +283,9 @@ export default function Audit({ request }) {
           </section>
           {rows && (
             <section role="status">
+              <button className="link" onClick={dashboard}>
+                Ver dashboard →
+              </button>
               <h2>
                 {full ? "Comparativo dos itens" : "Comparativo parcial"} ·{" "}
                 {ok.length} de {items.length}

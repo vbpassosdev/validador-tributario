@@ -6,6 +6,14 @@ Aplicação independente em React para testar a [Calculadora de Tributos da Rece
 
 ## O que testar
 
+### [Dashboard de inconsistências](https://validador-tributario.vercel.app/#dashboard)
+
+Valide um lote e compare uma NF-e na mesma aba. Abra **Dashboard** para conferir os gráficos, filtrar os motivos e exportar as pendências selecionadas em Excel. Para conhecer o painel sem importar arquivos, clique em **Ver demonstração** na tela inicial do dashboard.
+
+O percentual central usa todos os registros da respectiva origem. Os valores em reais incluem apenas itens comparáveis. O saldo é a diferença entre ERP e calculadora. A soma absoluta acumula as diferenças sem compensar sinais opostos. Não some IBS total com suas parcelas estadual e municipal.
+
+Cada nova validação substitui o resultado anterior da mesma ferramenta. Trocar de arquivo ou alterar parâmetros invalida o respectivo resultado. Recarregar ou fechar a aba descarta os dados. Execute os testes com `node --test`.
+
 ### [Produtos em lote](https://validador-tributario.vercel.app/#produtos)
 
 Importe Excel (.xlsx) ou CSV de até 10 MB. A primeira linha contém os cabeçalhos. Selecione a aba, confirme NCM, CST de IBS/CBS, cClassTrib e a data de referência. Código e nome do produto são opcionais. Prefira colunas de texto para preservar zeros à esquerda. Ative a recomposição de zeros apenas se a planilha tiver perdido esses dígitos.

@@ -11,7 +11,7 @@ import {
 } from "./produtos";
 import "./batch.css";
 
-export default function Batch() {
+export default function Batch({ onResult, dashboard }) {
   const [book, store] = useState([]),
     [sheet, choose] = useState(0),
     [mapping, map] = useState([]),
@@ -41,6 +41,7 @@ export default function Batch() {
           ? "Use uma coluna diferente para cada campo."
           : "";
   function reset() {
+    onResult(null);
     fail("");
     save(null);
     go(0);
@@ -79,6 +80,7 @@ export default function Batch() {
         say(i + " de " + n + " combinações consultadas"),
       );
       save(result);
+      onResult({ rows: result, date, example: data === sample });
     } catch (e) {
       fail(
         controller.signal.aborted
@@ -280,6 +282,11 @@ export default function Batch() {
               <h2>
                 {output ? "Resultado por produto" : "Prévia da importação"}
               </h2>
+              {output && (
+                <button className="link" onClick={dashboard}>
+                  Ver dashboard →
+                </button>
+              )}
               {output && (
                 <button
                   disabled={loading}
