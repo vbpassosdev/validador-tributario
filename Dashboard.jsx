@@ -280,8 +280,10 @@ export default function Dashboard({
         <>
           <div className="row historyLine">
             <p>
-              Último lote e última NF-e desta aba. O histórico mantém apenas
-              resumos neste navegador.
+              Último lote e última NF-e desta aba.{" "}
+              {history.company
+                ? "Os resumos ficam no histórico da empresa ativa."
+                : "O histórico mantém apenas resumos neste navegador."}
             </p>
             {(b || a) && (
               <div className="switch">

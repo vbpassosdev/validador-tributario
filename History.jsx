@@ -231,6 +231,7 @@ export default function History({ history }) {
       await excel(
         [
           [
+            "Empresa",
             "Origem",
             "Execução",
             "Referência fiscal",
@@ -250,6 +251,7 @@ export default function History({ history }) {
           ...filtered.map((e) => {
             const m = metrics(e);
             return [
+              history.company?.nome || "Local",
               name(e.kind),
               stamp(e),
               ref(e),
@@ -275,11 +277,38 @@ export default function History({ history }) {
   }
   return (
     <div className="history">
-      <p>
-        Resumos neste navegador e perfil, visíveis a quem usa o mesmo perfil. Os
-        arquivos, nomes de produtos e dados cadastrais não são guardados. Limpar
-        os dados do site apaga o histórico.
-      </p>
+      {history.company ? (
+        <div className="cloudActions">
+          <p>
+            Resumos da empresa <b>{history.company.nome}</b> disponíveis nos
+            dispositivos conectados à sua conta. Arquivos originais não são
+            enviados ao banco.
+          </p>
+          <div className="row">
+            <button
+              className="link"
+              disabled={history.syncing}
+              onClick={history.refresh}
+            >
+              Atualizar histórico
+            </button>
+            <button
+              className="link"
+              disabled={history.syncing}
+              onClick={history.copyLocal}
+            >
+              Copiar histórico local
+            </button>
+          </div>
+          {history.notice && <p role="status">{history.notice}</p>}
+        </div>
+      ) : (
+        <p>
+          Resumos neste navegador e perfil, visíveis a quem usa o mesmo perfil.
+          Os arquivos, nomes de produtos e dados cadastrais não são guardados.
+          Limpar os dados do site apaga o histórico.
+        </p>
+      )}
       {invalid > 0 && (
         <p role="alert">
           {invalid} registros locais inválidos foram ignorados.

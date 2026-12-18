@@ -1,0 +1,79 @@
+.account {
+  width: min(440px, 94vw);
+  border: 1px solid #dbe6ec;
+  border-radius: 18px;
+  padding: 24px;
+  color: #172c47;
+  box-shadow: 0 20px 90px #12283938;
+}
+.account::backdrop {
+  background: #10263e70;
+}
+.account p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.account .primary {
+  width: 100%;
+  margin: 18px 0 6px;
+}
+.account .row,
+.cloudInfo,
+.cloudActions .row {
+  flex-wrap: wrap;
+}
+.account [role="alert"],
+.account [role="status"] {
+  padding: 10px;
+  background: #f1f6fa;
+  border-radius: 8px;
+}
+.accountButton {
+  background: #007c70;
+  color: white;
+  max-width: 170px;
+}
+.accountButton span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cloudInfo {
+  margin-bottom: 16px;
+  border-left: 3px solid #008578;
+  padding: 10px 14px;
+  background: #e4f6f2;
+  color: #095b51;
+  overflow-wrap: anywhere;
+}
+.cloudInfo span {
+  font-size: 12px;
+}
+.cloudActions {
+  margin-top: 12px;
+}
+@media (max-width: 800px) {
+  header:has(.accountButton) .row {
+    gap: 6px;
+  }
+  header:has(.accountButton) .row > a {
+    display: none;
+  }
+  header:has(.accountButton) .row .pill {
+    display: none;
+  }
+  .accountButton {
+    max-width: 45vw;
+  }
+  .account {
+    padding: 18px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  header:has(.accountButton) > span {
+    display: none;
+  }
+  header:has(.accountButton) {
+    justify-content: flex-end;
+  }
+}

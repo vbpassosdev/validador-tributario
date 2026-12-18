@@ -4,6 +4,16 @@ Aplicação independente em React para testar a [Calculadora de Tributos da Rece
 
 ![Simulação com dois itens na calculadora](preview.png)
 
+## Conta e histórico por empresa
+
+Com Supabase configurado, clique em **Entrar** para criar uma conta ou usar e-mail e senha. Se a confirmação por e-mail estiver ativa, abra o link no navegador que iniciou o cadastro. O acesso por link também está disponível para contas existentes.
+
+Cada conta pode cadastrar várias empresas. O nome da empresa ativa abre o seletor. Para consultar o mesmo histórico em outro dispositivo, entre na mesma conta e selecione a empresa desejada. A troca de empresa limpa a visão dos arquivos abertos. Não há compartilhamento entre contas distintas.
+
+O modo visitante continua disponível. Em **Dashboard → Histórico**, a opção **Copiar histórico local** envia todos os resumos locais à empresa ativa após confirmação. Use-a somente quando todos os registros pertencerem à mesma empresa. Os originais locais são mantidos. A cópia repetida para a mesma empresa ignora registros já existentes.
+
+O histórico autenticado usa PostgreSQL com políticas por usuário. A sincronização ocorre após gravações, ao voltar à janela ou ao clicar em **Atualizar histórico**. Se houver erro, tente novamente antes de sair. Os dados ainda não sincronizados ficam na memória da aba. Consulte a [configuração do Supabase](supabase/README.md).
+
 ## O que testar
 
 ### [Dashboard de inconsistências](https://validador-tributario.vercel.app/#dashboard)
@@ -16,7 +26,7 @@ Cada nova validação substitui o resultado atual da mesma ferramenta. Trocar de
 
 ### [Histórico de validações](https://validador-tributario.vercel.app/#historico)
 
-As execuções concluídas geram resumos no armazenamento local do navegador. Eles incluem contagens, motivos do lote, diferenças financeiras agregadas, datas e versão da calculadora. Arquivos originais, nomes e identificadores de produtos ficam fora do histórico. Quem usa o mesmo perfil pode consultar os resumos. Os dados não sincronizam entre dispositivos e podem ser apagados pelo navegador. Exporte as execuções antes de limpar o armazenamento.
+No modo visitante, as execuções concluídas geram resumos no armazenamento local do navegador. Eles incluem contagens, motivos do lote, diferenças financeiras agregadas, datas e versão da calculadora. Arquivos originais, nomes e identificadores de produtos ficam fora do histórico. Quem usa o mesmo perfil pode consultar os resumos. Os dados não sincronizam entre dispositivos e podem ser apagados pelo navegador. Exporte as execuções antes de limpar o armazenamento.
 
 Filtre pela data de execução e compare duas rodadas da mesma origem. A taxa do lote considera inconsistentes e incompletos entre produtos verificados. A taxa da NF-e considera itens divergentes entre comparados. Sem itens avaliados, a taxa fica indefinida. O gráfico mostra até 12 execuções em torno da selecionada. Testes com exemplos internos ficam separados das importações. A demonstração do dashboard não gera registros. Execute os testes com `node --test`.
 
@@ -64,4 +74,5 @@ Abra http://127.0.0.1:5178 após a inicialização do Java. Para usar outra API,
 O arquivo vercel.json encaminha /api para um serviço de contêiner e as demais rotas para o Vite. O Dockerfile fixa a revisão do código oficial e gera o SQLite com Flyway. Para atualizar as regras, revise a versão da calculadora e reconstrua a imagem.
 
 Projeto experimental sem vínculo institucional com a Receita Federal. Use dados fictícios e não envie documentos reais à demonstração pública. A ferramenta não substitui a validação fiscal da operação.
+
 

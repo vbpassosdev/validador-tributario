@@ -27,6 +27,7 @@ import { Analytics } from "@vercel/analytics/react";
 import Batch from "./Batch";
 import Dashboard from "./Dashboard";
 import { useHistory } from "./useHistory";
+import Account from "./Account";
 import "./style.css";
 
 const pages = [
@@ -45,10 +46,6 @@ const paths = [
   "/produtos",
   "/dashboard",
 ];
-const initialPage =
-  window.location.hash === "#historico"
-    ? 5
-    : Math.max(0, paths.indexOf("/" + window.location.hash.slice(1)));
 const money = (n) =>
   Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const product = {
@@ -111,8 +108,8 @@ export function Json({ value }) {
     </div>
   );
 }
-function App() {
-  const history = useHistory();
+function App({ company, control }) {
+  const history = useHistory(company);
   const [past, togglePast] = state(window.location.hash === "#historico");
   function showPast(value) {
     togglePast(value);
@@ -132,8 +129,12 @@ function App() {
     );
     window.scrollTo(0, 0);
   }
-  const [page, nav] = state(initialPage),
-    [started, start] = state(initialPage === 0),
+  const [page, nav] = state(() =>
+      window.location.hash === "#historico"
+        ? 5
+        : Math.max(0, paths.indexOf("/" + window.location.hash.slice(1))),
+    ),
+    [started, start] = state(page === 0),
     [version, setV] = state(null),
     [spec, setSpec] = state(null);
   effect(() => {
@@ -208,9 +209,22 @@ function App() {
             <a href="/api/swagger-ui.html" target="_blank">
               Swagger <ArrowUpRight />
             </a>
+            {control}
           </div>
         </header>
         <article>
+          {company && (
+            <div className="row cloudInfo">
+              <b>{company.nome}</b>
+              <span>
+                {history.syncing
+                  ? "Sincronizando…"
+                  : history.error
+                    ? "Sincronização pendente"
+                    : "Histórico na nuvem"}
+              </span>
+            </div>
+          )}
           {history.error && (
             <p role="alert" className="warn">
               {history.error}
@@ -637,4 +651,10 @@ function Simulation() {
     </form>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  <Account>
+    {(company, control) => (
+      <App key={company?.id || "guest"} company={company} control={control} />
+    )}
+  </Account>,
+);
