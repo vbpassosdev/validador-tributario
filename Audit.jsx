@@ -64,7 +64,19 @@ export default function Audit({ request }) {
       wait(false);
     }
   }
-  const inputs = note?.rows.flatMap((r) => (r.input ? [r.input] : [])) || [];
+  const nominal = Number(note?.date.slice(0, 4)) >= 2027;
+  const prepared = (note?.rows || []).map((r) => {
+    if (!nominal || !r.input) return r;
+    if (Object.values(r.rates).some((v) => v === null || v > 100))
+      return {
+        ...r,
+        input: null,
+        issue:
+          "Faltam alíquotas nominais válidas de CBS, IBS estadual ou municipal no XML.",
+      };
+    return { ...r, input: { ...r.input, aliquotasNominais: r.rates } };
+  });
+  const inputs = prepared.flatMap((r) => (r.input ? [r.input] : []));
   function edit(key, v) {
     save(null);
     fail("");
@@ -96,14 +108,14 @@ export default function Audit({ request }) {
       );
       if (!Array.isArray(result.objetos))
         throw Error("A API não retornou os itens esperados.");
-      save(compare(note.rows, result));
+      save(compare(prepared, result));
     } catch (e) {
       fail("Não foi possível comparar. " + e.message);
     } finally {
       wait(false);
     }
   }
-  const items = rows || note?.rows || [],
+  const items = rows || prepared,
     ok = items.filter((r) => r.rtc),
     dif = ok.filter((r) => r.diff);
   const pending = items.filter((r) => r.issue);
@@ -215,6 +227,12 @@ export default function Audit({ request }) {
                   Confira a data de emissão e o local sugerido pelo XML (
                   {note.source}). Ajuste se o fato gerador for diferente.
                 </p>
+                {nominal && (
+                  <p className="warn">
+                    Simulação com as alíquotas nominais do XML. A comparação
+                    verifica os valores calculados, sem validar as alíquotas.
+                  </p>
+                )}
                 <p>
                   A API receberá os componentes da base, NCM, CST, cClassTrib,
                   unidade, quantidade e número do item. O XML completo não será
@@ -307,6 +325,7 @@ export default function Audit({ request }) {
                       " · cClassTrib " +
                       r.input.cClassTrib}
                 </p>
+                {r.simulated && <p>Cálculo simulado pela API</p>}
                 {r.erp && <Grid erp={r.erp} rtc={r.rtc} />}
                 {r.input && (
                   <details>

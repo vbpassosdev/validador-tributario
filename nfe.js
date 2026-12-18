@@ -96,6 +96,11 @@ function parseItem(det, numero, blocked) {
         "Valor ausente ou inválido no XML: " +
           labels.filter((_, i) => row.erp[i] === null).join(", "),
       );
+    row.rates = {
+      cbs: decimal(read(g, "gCBS/pCBS"), 4),
+      ibsEstadual: decimal(read(g, "gIBSUF/pIBSUF"), 4),
+      ibsMunicipal: decimal(read(g, "gIBSMun/pIBSMun"), 4),
+    };
     row.input = {
       numero,
       ncm: row.ncm,
@@ -179,7 +184,7 @@ export function compare(rows, output) {
   return rows.map((row) => {
     if (row.issue) return row;
     const r = results.get(row.numero);
-    if (r?.estadoItem !== "CALCULADO") {
+    if (!["CALCULADO", "CALCULO_SIMULADO"].includes(r?.estadoItem)) {
       const errors = Object.values(r || {}).find(
         (v) => Array.isArray(v) && v[0]?.detail,
       );
@@ -197,6 +202,11 @@ export function compare(rows, output) {
     );
     if (rtc.includes(null))
       return { ...row, issue: "Retorno da API incompleto." };
-    return { ...row, rtc, diff: rtc.some((v, i) => row.erp[i] !== v) };
+    return {
+      ...row,
+      rtc,
+      simulated: r.calculoSimulado || r.estadoItem === "CALCULO_SIMULADO",
+      diff: rtc.some((v, i) => row.erp[i] !== v),
+    };
   });
 }
